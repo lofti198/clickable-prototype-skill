@@ -1,0 +1,7 @@
+{
+  "title": "Shelfy: reorder low-stock products - clickable prototype",
+  "lang": "en",
+  "css": ["app.css"],
+  "js": ["scenarios.js"],
+  "out": "index.html"
+}

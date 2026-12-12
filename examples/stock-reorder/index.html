@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shelfy: reorder low-stock products - clickable prototype</title>
+<style>/* Product UI of the made-up "Shelfy" app. In a real prototype, copy the real product's markup and CSS here. */
+body { background: #f6f7f4; font: 14px/1.5 "Segoe UI", system-ui, Arial, sans-serif; color: #24302a; }
+.top { display: flex; align-items: center; gap: 22px; background: #1f5f46; color: #fff; padding: 0 24px; height: 54px; }
+.top .logo { font-weight: 800; font-size: 19px; letter-spacing: .3px; margin-right: 18px; }
+.top a { color: #d4eadf; cursor: pointer; padding: 16px 2px; border-bottom: 3px solid transparent; position: relative; }
+.top a.on { color: #fff; border-bottom-color: #9fe0bf; }
+.top .badge { position: absolute; top: 8px; right: -14px; background: #ff5b4a; color: #fff; font-style: normal; font-size: 11px; border-radius: 9px; padding: 0 6px; line-height: 17px; }
+.top .sp { flex: 1; }
+.top .me { background: rgba(255,255,255,.15); border-radius: 16px; padding: 4px 12px; font-size: 13px; }
+.page { max-width: 980px; margin: 26px auto; padding: 0 20px; }
+.page h1 { font-size: 22px; margin: 0 0 16px; display: flex; align-items: center; gap: 10px; }
+.tbl { width: 100%; border-collapse: collapse; background: #fff; border-radius: 10px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+.tbl th { text-align: left; font-size: 12px; text-transform: uppercase; color: #6b7a72; background: #eef2ee; padding: 10px 14px; }
+.tbl td { padding: 11px 14px; border-top: 1px solid #edf0ed; vertical-align: top; }
+.tbl tr.low td { background: #fff8f1; }
+.tbl a { color: #1f6f52; font-weight: 600; cursor: pointer; }
+.chip { display: inline-block; border-radius: 10px; padding: 1px 9px; font-size: 12px; font-weight: 600; }
+.chip.ok { background: #e3f5ea; color: #1d7a45; } .chip.warn { background: #fff1d6; color: #9a6200; } .chip.bad { background: #fde6e3; color: #b3362a; }
+.reason { font-size: 12.5px; color: #7a3a32; margin-top: 4px; }
+.btn { background: #1f8a5f; color: #fff; border: 0; border-radius: 7px; padding: 7px 15px; font: inherit; font-weight: 600; cursor: pointer; }
+.btn:hover { background: #18734f; } .btn:disabled { background: #a9c7b9; cursor: default; }
+.btn.ghost { background: #fff; color: #24302a; border: 1px solid #cdd6d0; }
+.btn.bad { background: #c8473a; }
+.dlg { background: #fff; border-radius: 12px; padding: 22px 24px; width: 420px; box-shadow: 0 10px 40px rgba(0,0,0,.25); }
+.dlg h2 { margin: 0 0 14px; font-size: 18px; }
+.dlg .kv { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px dashed #e4e9e5; }
+.dlg .kv span { color: #6b7a72; } .dlg .kv.big b { font-size: 18px; }
+.dlg label { display: block; margin: 14px 0 6px; font-weight: 600; }
+.dlg label .hint { font-weight: 400; color: #6b7a72; font-size: 12.5px; margin-left: 6px; }
+.dlg input, .dlg textarea { display: block; width: 100%; box-sizing: border-box; margin-top: 6px; border: 1px solid #cdd6d0; border-radius: 7px; padding: 8px 10px; font: inherit; }
+.dlg .note { background: #fff6e0; border: 1px solid #f0d08a; border-radius: 8px; padding: 9px 12px; margin-top: 12px; font-size: 13px; }
+.dlg .row { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+
+/* Service layer of the prototype (MIT): scenario chooser, bottom panel, hints, side panel, toast.
+   Everything here is deliberately styled UNLIKE a product, so nobody mistakes it for the real UI.
+   Product styles go into the example's own app.css. */
+:root { --ph: 110px; }
+body { margin: 0; padding-bottom: calc(var(--ph) + 24px); }
+#chooser { display: none; }
+body.chooser #app, body.chooser #panel { display: none; }
+body.chooser { background: #2b3440; padding-bottom: 0; }
+body.chooser #chooser { display: block; max-width: 880px; margin: 48px auto; padding: 0 20px; font: 14px/1.5 system-ui, "Segoe UI", Arial, sans-serif; color: #e8edf2; }
+#chooser h1 { font-size: 24px; font-weight: 600; margin: 0 0 6px; }
+#chooser .lead { color: #aab6c3; margin: 0 0 22px; }
+#chooser .sc { border: 1px solid #46525f; border-radius: 10px; padding: 16px 18px; margin-bottom: 12px; background: #323c49; }
+#chooser .sc b { font-size: 15px; }
+#chooser .sc p { color: #aab6c3; font-size: 13px; margin: 6px 0 12px; }
+#chooser .sc button { background: #f5a31a; color: #1f2630; border: 0; border-radius: 6px; padding: 9px 16px; font: inherit; font-weight: 600; cursor: pointer; }
+#chooser .sc button:hover { background: #ffb83d; }
+#chooser .qlist { border: 1px dashed #b08900; border-radius: 10px; padding: 12px 18px; margin-top: 20px; background: #3a3826; color: #efe3b0; font-size: 13px; }
+#chooser .qlist h3 { margin: 0 0 8px; font-size: 14px; color: #ffe066; }
+#chooser .qlist div { margin-bottom: 6px; }
+#chooser .selftest { background: #1d242c; border: 1px solid #46525f; border-radius: 8px; padding: 10px 14px; color: #b8f5c8; font-size: 12px; white-space: pre-wrap; }
+
+/* bottom service panel: scenario, step, what to do, history, reset. Never inside the product UI. */
+#panel { position: fixed; left: 0; right: 0; bottom: 0; z-index: 45; background: #26303b; color: #e8edf2; padding: 8px 18px 10px; box-shadow: 0 -4px 18px rgba(0,0,0,.18); display: flex; flex-direction: column; gap: 7px; font: 13px/1.45 system-ui, "Segoe UI", Arial, sans-serif; }
+#panel .grow { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+#panel .sp { flex: 1; }
+#panel .scn { color: #cfd8e1; font-size: 12.5px; } #panel .scn b { color: #fff; }
+#panel .lbl { color: #9fb0c0; font-size: 12px; margin-left: 14px; }
+#panel .x { color: #9fb0c0; cursor: pointer; font-size: 12px; margin-right: 8px; text-decoration: underline; }
+#panel .gb { border: 1px solid #c6cdd3; background: #fff; color: #333; border-radius: 6px; height: 26px; padding: 0 10px; font-size: 10.5px; font-weight: 700; text-transform: uppercase; cursor: pointer; }
+#panel .gb.red { border-color: #d23c3c; color: #d23c3c; }
+#panel .gb.q { border-color: #b08900; background: #ffe066; color: #5a4500; }
+#panel .rchip { border: 1px solid #5b6977; color: #cfd8e1; border-radius: 12px; padding: 2px 10px; font-size: 12px; cursor: pointer; }
+#panel .rchip.sel { background: #e8edf2; color: #26303b; border-color: #e8edf2; font-weight: 600; }
+#panel .rchip.want { box-shadow: 0 0 0 2px #ffd8b0; animation: want 1.2s infinite; }
+@keyframes want { 50% { box-shadow: 0 0 0 2px rgba(255,216,176,.2); } }
+#hint { border-top: 1px solid #3a4654; padding-top: 8px; font-size: 14px; display: flex; gap: 12px; align-items: flex-start; }
+#hint .stp { flex: none; background: #ff7a00; color: #fff; font-weight: 700; font-size: 12.5px; border-radius: 12px; padding: 3px 10px; margin-top: 1px; white-space: nowrap; }
+#hint .stp.ok { background: #2fa36b; }
+#hint .story { color: #c3ccd6; font-size: 13px; }
+#hint .act { color: #ffd8b0; margin-top: 3px; font-weight: 600; } #hint .act b { color: #ffb066; }
+
+/* "Click here": product UI only. "Note: reworked": blue dashed frame around new work. */
+.nx { outline: 3px solid #ff7a00 !important; outline-offset: 2px; animation: nxp 1.2s infinite; position: relative; z-index: 3; }
+@keyframes nxp { 0%,100% { outline-color: #ff7a00; } 50% { outline-color: rgba(255,122,0,.35); } }
+.att { outline: 3px dashed #2a8fb5 !important; outline-offset: 4px; border-radius: 8px; }
+#tip { position: fixed; z-index: 70; background: #ff7a00; color: #fff; font: 700 12px/1.3 system-ui, "Segoe UI", Arial, sans-serif; padding: 5px 10px; border-radius: 6px; pointer-events: none; white-space: nowrap; display: none; box-shadow: 0 3px 10px rgba(0,0,0,.2); }
+#tip:after { content: ""; position: absolute; left: 14px; top: 100%; border: 6px solid transparent; border-top-color: #ff7a00; }
+#tip.below:after { top: auto; bottom: 100%; border-top-color: transparent; border-bottom-color: #ff7a00; }
+#tip.attn { background: #2a8fb5; } #tip.attn:after { border-top-color: #2a8fb5; }
+#tip.attn.below:after { border-top-color: transparent; border-bottom-color: #2a8fb5; }
+
+/* open question sticker: on top of the product UI, not part of it */
+.qpin { display: inline-flex; align-items: center; height: 18px; padding: 0 6px; border-radius: 9px; background: #ffe066; border: 1px dashed #a07c00; color: #5a4500; font: 700 10.5px/1 system-ui, "Segoe UI", Arial, sans-serif; cursor: pointer; vertical-align: middle; margin-left: 6px; white-space: nowrap; }
+.qpin.done { background: #d9f7be; border-color: #389e0d; color: #135200; }
+
+/* side panel: history and open questions */
+#shade { position: fixed; inset: 0; background: rgba(0,0,0,.32); z-index: 50; display: none; }
+#shade.on { display: block; }
+#side { position: fixed; top: 12px; bottom: 0; right: 0; width: min(560px, calc(100% - 80px)); background: #eef2f4; border-radius: 12px 0 0 0; z-index: 51; transform: translateX(105%); transition: transform .3s cubic-bezier(.2,.8,.2,1); font: 13px/1.5 system-ui, "Segoe UI", Arial, sans-serif; color: #26303b; }
+#side.open { transform: none; }
+#side:not(.open) .close { display: none; }
+#side .close { position: absolute; left: -42px; top: 12px; width: 34px; height: 34px; border-radius: 50%; background: #26303b; color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+#sideBody { height: 100%; box-sizing: border-box; overflow: auto; padding: 20px 22px 30px; }
+#sideBody h2 { margin: 0 0 12px; font-size: 16px; }
+.hrow { display: flex; gap: 12px; padding: 6px 8px; border-radius: 4px; }
+.hrow .t { color: #8a96a1; width: 22px; flex: none; text-align: right; }
+.hrow.green { background: #eef8f1; color: #207337; } .hrow.red { background: #fdf0ef; color: #a63232; } .hrow.blue { background: #eef4ff; color: #1d4fa8; }
+.qrow { border-left: 4px solid #e0b400; background: #fffbe6; border-radius: 6px; padding: 9px 12px; margin-bottom: 10px; }
+.qrow.done { border-left-color: #389e0d; background: #f3fbec; }
+.qrow.on { box-shadow: 0 0 0 2px #e0b400; }
+.qrow i { color: #8a6d00; font-size: 12px; }
+.qrow .known { color: #555; font-size: 12px; margin-top: 4px; }
+.muted { color: #888; }
+
+#toast { position: fixed; left: 50%; bottom: calc(var(--ph) + 24px); transform: translateX(-50%); background: rgba(30,35,40,.92); color: #fff; padding: 10px 18px; border-radius: 8px; z-index: 60; display: none; font: 13px system-ui, "Segoe UI", Arial, sans-serif; }
+#splash { position: fixed; left: 50%; top: 40%; transform: translate(-50%, -50%) scale(.9); background: rgba(38,48,59,.94); color: #fff; padding: 18px 30px; border-radius: 12px; z-index: 80; font: 600 20px system-ui, "Segoe UI", Arial, sans-serif; opacity: 0; pointer-events: none; transition: all .25s; }
+#splash.on { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+#cursor { position: fixed; z-index: 90; width: 22px; height: 22px; margin: -4px 0 0 -4px; display: none; pointer-events: none; transition: left .6s ease, top .6s ease; background: no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22'%3E%3Cpath d='M3 2l15 9-7 1.5L8 20z' fill='%23111' stroke='%23fff' stroke-width='1.5'/%3E%3C/svg%3E"); }
+#cursor.down { transform: scale(.8); }
+
+/* modal frame: the engine shows #modal when S.ui.modal is set, the scenario fills #mbox */
+#modal { position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 40; display: none; align-items: center; justify-content: center; }
+#modal.on { display: flex; }
+#mbox { max-width: 92vw; max-height: calc(100vh - var(--ph) - 40px); overflow: auto; }
+</style></head><body>
+<div id="chooser"></div><div id="app"></div>
+<div id="modal"><div id="mbox"></div></div>
+<div id="shade"></div><div id="side"><div class="close" data-act="_close">&#10005;</div><div id="sideBody"></div></div>
+<div id="panel"></div><div id="toast"></div><div id="tip"></div><div id="splash"></div><div id="cursor"></div>
+<script>
+/* Demo: "Shelfy", a made-up stock app for a small coffee shop.
+   New feature to explain to developers: reorder low-stock products, with the owner's approval
+   when one order costs more than the approval limit.
+   Source of every step: the feature brief in README.md of this example. Unknowns are open questions. */
+const LIMIT = 500;
+const money = v => v.toFixed(2) + ' $';
+const P0 = [
+  { id: 'p1', name: 'Espresso cups', stock: 120, min: 40, price: 0.8, sup: 'Cup and Co.' },
+  { id: 'p2', name: 'Oat milk 1 L', stock: 4, min: 10, price: 1.9, sup: 'North Dairy' },
+  { id: 'p3', name: 'Coffee beans 1 kg', stock: 2, min: 20, price: 14.5, sup: 'Bean Brothers' },
+  { id: 'p4', name: 'Paper bags', stock: 300, min: 100, price: 0.05, sup: 'Cup and Co.' }
+];
+const suggest = p => p.min * 2 - p.stock;
+const ST = { sent: ['Sent to supplier', 'ok'], pending: ['Waiting for approval', 'warn'], rejected: ['Rejected', 'bad'] };
+
+const SC = {
+  title: 'Shelfy: reorder low-stock products',
+  lead: 'Clickable prototype for developers. New: a "Reorder" button on low-stock products and the owner\'s approval for orders over ' + LIMIT + ' $. Three scenarios, the second one branches: approve or reject.',
+  roles: [{ id: 'manager', name: 'Store manager' }, { id: 'owner', name: 'Owner' }],
+  questions: [
+    { id: 'Q1', status: 'open', text: 'Is the ' + LIMIT + ' $ approval limit per order, or per supplier per month?' },
+    { id: 'Q2', status: 'part', text: 'Does the supplier get the order by e-mail right after it is sent or approved?', known: 'The brief says "the supplier is notified". The channel and the template are not decided.' },
+    { id: 'Q3', status: 'done', text: 'How is the suggested quantity calculated?', known: 'Twice the minimum stock minus what is on the shelf (brief, section 2).' }
+  ],
+  scenarios: [
+    { id: 'small', title: 'Small reorder, no approval needed', steps: 4,
+      desc: 'The manager sees that oat milk is running low, reorders it with a changed quantity, and the order goes straight to the supplier.' },
+    { id: 'big', title: 'Big reorder: the owner approves or rejects',
+      desc: 'Coffee beans cost more than ' + LIMIT + ' $, so the order waits for the owner. The owner decides: approve, or reject with a reason. Both branches work.' },
+    { id: 'reject', title: 'Rejected order: what the manager sees', steps: 6,
+      start(S) { S.role = 'owner'; S.orders.push({ id: 1042, pid: 'p3', qty: 38, total: 38 * 14.5, status: 'pending', by: 'Store manager' }); },
+      desc: 'An order for coffee beans is already waiting. The owner rejects it with a reason, then the manager finds the reason on the order.' }
+  ],
+
+  fresh() {
+    return { view: 'products', products: P0.map(p => Object.assign({}, p)), draft: null, path: '',
+      orders: [{ id: 1041, pid: 'p4', qty: 400, total: 20, status: 'sent', by: 'Store manager' }] };
+  },
+
+  /* ---------- product UI (imitation of the real app) ---------- */
+  view(S) {
+    const nav = [['products', 'Products'], ['orders', 'Orders'], ['suppliers', 'Suppliers']];
+    const me = SC.roles.find(r => r.id === S.role).name;
+    const waiting = S.role === 'owner' ? S.orders.filter(o => o.status === 'pending').length : 0;
+    return `<header class="top"><span class="logo">Shelfy</span>${nav.map(([k, t]) => `<a class="${S.view === k ? 'on' : ''}" data-act="${k === 'suppliers' ? 'na' : 'nav'}" data-v="${k}">${t}${k === 'orders' && waiting ? `<i class="badge">${waiting}</i>` : ''}</a>`).join('')}<span class="sp"></span><span class="me">${me}</span></header>
+      <main class="page">${S.view === 'orders' ? vOrders(S) : vProducts(S)}</main>`;
+  },
+  modal(m, S) { return m.k === 'reorder' ? mReorder(S) : mOrder(S, m.id); },
+
+  /* ---------- steps: derived from the state, so Back/Reset/odd clicks never confuse the hint ---------- */
+  next(S) {
+    const o = S.orders.find(o => o.id === 1042);
+    if (S.sc === 'small') {
+      if (!o && !S.ui.modal) return { step: 1, story: 'Oat milk is below its minimum, so its row shows a new "Reorder" button.', todo: 'click <b>Reorder</b> in the "Oat milk 1 L" row', targets: ['[data-act=reorder][data-v=p2]'] };
+      if (!o && S.draft.qty !== 24) return { step: 2, story: 'The dialog suggests ' + suggest(P0[1]) + ' packs (twice the minimum minus the stock). The manager wants a bit more.', todo: 'change the quantity to <b>24</b>', targets: ['#qty'] };
+      if (!o) return { step: 3, story: 'The total is ' + money(24 * 1.9) + ', under the ' + LIMIT + ' $ limit, so no approval is needed.', todo: 'click <b>Send order</b>', targets: ['#sendBtn'] };
+      if (S.view !== 'orders') return { step: 4, story: 'The order went straight to the supplier.', todo: 'open <b>Orders</b> to see it', targets: ['[data-act=nav][data-v=orders]'] };
+      return { done: true, story: 'Order #1042 is in the list with the status "Sent to supplier". The status column is new.', attention: ['#o1042 .status'] };
+    }
+    if (S.sc === 'big') {
+      const of = S.path === 'reject' ? 6 : 5;
+      if (!o && !S.ui.modal) return { step: 1, of, role: 'manager', story: 'Coffee beans are almost gone: 2 left, minimum 20.', todo: 'click <b>Reorder</b> in the "Coffee beans 1 kg" row', targets: ['[data-act=reorder][data-v=p3]'] };
+      if (!o) return { step: 2, of, role: 'manager', story: 'The total is ' + money(38 * 14.5) + ', over the ' + LIMIT + ' $ limit. The button changes to "Send for approval" and a note explains why.', todo: 'click <b>Send for approval</b>', targets: ['#sendBtn'] };
+      if (o.status === 'pending' && S.role !== 'owner') return { step: 3, of, role: 'owner', story: 'The order waits for the owner. Now look at it from the owner\'s side.' };
+      if (o.status === 'pending' && !S.ui.modal && S.view !== 'orders') return { step: 3, of, role: 'owner', story: 'The owner sees a badge on "Orders": one order is waiting.', todo: 'open <b>Orders</b>', targets: ['[data-act=nav][data-v=orders]'] };
+      if (o.status === 'pending' && !S.ui.modal) return { step: 4, of, role: 'owner', story: 'Order #1042 is marked "Waiting for approval".', todo: 'open order <b>#1042</b>', targets: ['[data-act=openOrder][data-v="1042"]'] };
+      if (o.status === 'pending' && !S.ui.modal.reject) return { step: 5, of, role: 'owner', story: 'The owner sees what, how much and who asked. This is the branching point.', todo: 'click <b>Approve</b> (or <b>Reject</b> to see the other branch)', targets: ['#approveBtn'], branches: { reject: '#rejectBtn' } };
+      if (o.status === 'pending') return { step: 6, of, role: 'owner', story: 'A reason is required, the manager will see it.', todo: 'type a reason, then click <b>Reject order</b>', targets: ['#reason', '#rejectOk'] };
+      if (o.status === 'sent') return { done: true, story: 'Approved: the order went to the supplier, the same way as a small order.', attention: ['#o1042 .status'] };
+      return { done: true, story: 'Rejected: the order stays in the list with the reason, nothing went to the supplier.', attention: ['#o1042 .status'] };
+    }
+    if (S.sc === 'reject') {
+      if (o.status === 'pending' && S.view !== 'orders') return { step: 1, role: 'owner', story: 'The manager has already sent a ' + money(o.total) + ' order for approval.', todo: 'open <b>Orders</b>', targets: ['[data-act=nav][data-v=orders]'] };
+      if (o.status === 'pending' && !S.ui.modal) return { step: 2, role: 'owner', story: 'Order #1042 waits for approval.', todo: 'open order <b>#1042</b>', targets: ['[data-act=openOrder][data-v="1042"]'] };
+      if (o.status === 'pending' && !S.ui.modal.reject) return { step: 3, role: 'owner', story: 'The owner thinks 38 kg is too much for one order.', todo: 'click <b>Reject</b>', targets: ['#rejectBtn'] };
+      if (o.status === 'pending') return { step: 4, role: 'owner', story: 'A reason is required.', todo: 'type a reason, then click <b>Reject order</b>', targets: ['#reason', '#rejectOk'] };
+      if (S.role !== 'manager') return { step: 5, role: 'manager', story: 'The order is rejected. Now check what the manager sees.' };
+      if (S.view !== 'orders') return { step: 6, role: 'manager', story: 'The manager opens the order list.', todo: 'open <b>Orders</b>', targets: ['[data-act=nav][data-v=orders]'] };
+      return { done: true, story: 'The manager sees "Rejected" and the owner\'s reason under it, and can reorder a smaller quantity.', attention: ['#o1042 .status'] };
+    }
+  },
+
+  /* ---------- product actions ---------- */
+  actions: {
+    nav(el, S) { S.view = el.dataset.v; },
+    reorder(el, S) { const p = S.products.find(p => p.id === el.dataset.v); S.draft = { pid: p.id, qty: suggest(p) }; S.ui.modal = { k: 'reorder' }; },
+    send(el, S) {
+      const p = S.products.find(p => p.id === S.draft.pid), total = S.draft.qty * p.price, status = total > LIMIT ? 'pending' : 'sent';
+      S.orders.push({ id: 1042, pid: p.id, qty: S.draft.qty, total, status, by: 'Store manager' });
+      S.ui.modal = null; log('Order #1042: ' + S.draft.qty + ' x ' + p.name + ', ' + money(total) + ', ' + ST[status][0], status === 'sent' ? 'green' : 'blue');
+      toast(status === 'sent' ? 'Order #1042 sent to ' + p.sup : 'Order #1042 sent to the owner for approval');
+    },
+    openOrder(el, S) { S.ui.modal = { k: 'order', id: +el.dataset.v }; },
+    approve(el, S) { const o = S.orders.find(o => o.id === S.ui.modal.id); o.status = 'sent'; S.path = 'approve'; S.ui.modal = null; log('Owner approved #' + o.id, 'green'); toast('Approved, sent to the supplier'); },
+    rejectStart(el, S) { S.ui.modal.reject = true; S.path = 'reject'; },
+    rejectOk(el, S) { const o = S.orders.find(o => o.id === S.ui.modal.id); o.status = 'rejected'; o.reason = val('reason'); S.ui.modal = null; log('Owner rejected #' + o.id + ': ' + o.reason, 'red'); }
+  },
+  onInput(el, S) {
+    if (el.id === 'reason') { S.ui.modal.reason = el.value; return; }
+    if (el.id !== 'qty') return;
+    S.draft.qty = Math.max(0, parseInt(el.value, 10) || 0);
+    const p = S.products.find(p => p.id === S.draft.pid), total = S.draft.qty * p.price, over = total > LIMIT;
+    document.getElementById('total').textContent = money(total);
+    document.getElementById('sendBtn').textContent = over ? 'Send for approval' : 'Send order';
+    document.getElementById('overNote').style.display = over ? '' : 'none';
+  }
+};
+function val(id) { const e = document.getElementById(id); return e ? e.value.trim() : ''; }
+
+function vProducts(S) {
+  return `<h1>Products</h1><table class="tbl"><tr><th>Product</th><th>On shelf</th><th>Minimum</th><th>Supplier</th><th></th></tr>` +
+    S.products.map(p => { const low = p.stock < p.min; return `<tr class="${low ? 'low' : ''}"><td>${p.name}</td><td>${p.stock}${low ? ' <span class="chip bad">low</span>' : ''}</td><td>${p.min}</td><td>${p.sup}</td><td>${low ? `<button class="btn" data-act="reorder" data-v="${p.id}">Reorder</button>` : ''}</td></tr>`; }).join('') + `</table>`;
+}
+function vOrders(S) {
+  const waiting = S.orders.filter(o => o.status === 'pending').length;
+  return `<h1>Orders ${S.role === 'owner' && waiting ? `<span class="chip warn">${waiting} waiting for you</span>` : ''}</h1><table class="tbl"><tr><th>#</th><th>Product</th><th>Qty</th><th>Total</th><th>Status</th></tr>` +
+    S.orders.slice().reverse().map(o => { const p = S.products.find(p => p.id === o.pid); return `<tr id="o${o.id}"><td><a data-act="openOrder" data-v="${o.id}">#${o.id}</a></td><td>${p.name}</td><td>${o.qty}</td><td>${money(o.total)}</td><td><div class="status"><span class="chip ${ST[o.status][1]}">${ST[o.status][0]}</span>${o.status === 'sent' ? qpin('Q2') : ''}${o.reason ? `<div class="reason">Reason: ${esc(o.reason)}</div>` : ''}</div></td></tr>`; }).join('') + `</table>`;
+}
+function mReorder(S) {
+  const p = S.products.find(p => p.id === S.draft.pid), total = S.draft.qty * p.price, over = total > LIMIT;
+  return `<div class="dlg"><h2>Reorder: ${p.name}</h2><div class="kv"><span>Supplier</span><b>${p.sup}</b></div><div class="kv"><span>Price</span><b>${money(p.price)}</b></div>
+    <label>Quantity <span class="hint">suggested: ${suggest(p)}${qpin('Q3')}</span><input id="qty" type="number" min="1" value="${S.draft.qty}" ${S.sc === 'small' ? 'data-want="24"' : ''}></label>
+    <div class="kv big"><span>Total</span><b id="total">${money(total)}</b></div>
+    <div id="overNote" class="note" style="${over ? '' : 'display:none'}">Over ${LIMIT} $: the owner must approve this order before it goes to the supplier.${qpin('Q1')}</div>
+    <div class="row"><button class="btn ghost" data-act="_closeModal">Cancel</button><button class="btn" id="sendBtn" data-act="send">${over ? 'Send for approval' : 'Send order'}</button></div></div>`;
+}
+function mOrder(S, id) {
+  const o = S.orders.find(o => o.id === id), p = S.products.find(p => p.id === o.pid), can = S.role === 'owner' && o.status === 'pending';
+  return `<div class="dlg"><h2>Order #${o.id}</h2><div class="kv"><span>Product</span><b>${p.name}</b></div><div class="kv"><span>Quantity</span><b>${o.qty}</b></div><div class="kv"><span>Supplier</span><b>${p.sup}</b></div><div class="kv big"><span>Total</span><b>${money(o.total)}</b></div><div class="kv"><span>Requested by</span><b>${o.by}</b></div><div class="kv"><span>Status</span><b>${ST[o.status][0]}</b></div>
+    ${S.ui.modal.reject ? `<label>Reason for the manager<textarea id="reason" rows="3" data-demo="Too much for one week, order 20 kg">${esc(S.ui.modal.reason || '')}</textarea></label><div class="row"><button class="btn ghost" data-act="_closeModal">Cancel</button><button class="btn bad" id="rejectOk" data-act="rejectOk" data-req="#reason">Reject order</button></div>`
+    : can ? `<div class="row"><button class="btn ghost" id="rejectBtn" data-act="rejectStart">Reject</button><button class="btn" id="approveBtn" data-act="approve">Approve</button></div>`
+    : `<div class="row"><button class="btn ghost" data-act="_closeModal">Close</button></div>`}</div>`;
+}
+
+/* Clickable prototype engine (MIT). Load AFTER the scenario file that defines the global SC.
+   The engine owns everything that is NOT the product: the scenario chooser screen, the bottom
+   service panel, the "Click here" highlight, the "Note: reworked" frame, open questions,
+   history, reset, roles, autoplay and the self-test. The scenario file owns only the product UI
+   and the step logic. See SKILL.md for the SC contract. */
+const L = Object.assign({
+  lang: 'en',
+  chooserLead: 'Pick a scenario. Each one walks through the feature step by step: the orange frame shows where to click, the panel at the bottom says what happens and what to do next.',
+  start: 'Start', scenario: 'Scenario', change: 'Change scenario',
+  step: (n, m) => 'Step ' + n + ' of ' + m, done: 'Done', todo: 'What to do: ',
+  hide: 'hide hints', show: 'show hints', questions: 'Open questions', history: 'History', reset: 'Reset',
+  play: 'Play', pause: 'Pause', clickHere: 'Click here', fillHere: 'Fill in here', pickHere: 'Choose here',
+  tickHere: 'Tick here', attention: 'Note: reworked', notShown: 'Not shown in this prototype',
+  restarted: 'Scenario started again', empty: 'Nothing yet', viewAs: 'View as:', switchTo: 'switch the role to',
+  nowIn: 'Now in the system:', known: 'Known so far: ',
+  qStatus: { open: 'open', part: 'partly answered', done: 'answered' },
+  selftest: 'Self-test'
+}, SC.labels || {});
+
+let S;
+const PROTO = { L };
+function esc(x) { return String(x == null ? '' : x).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;'); }
+function $(id) { return document.getElementById(id); }
+function log(text, color) { S.hist.push({ n: S.hist.length + 1, text, c: color || '' }); }
+function toast(t) { const e = $('toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => e.style.display = 'none', 3200); }
+/* Yellow sticker for an open question. It sits on top of the product UI but is not part of it. */
+function qpin(id) {
+  const q = (SC.questions || []).find(q => q.id === id); if (!q) return '';
+  return `<span class="qpin ${q.status || 'open'}" data-act="_q" data-v="${esc(id)}" title="${esc(q.text)}">${q.status === 'done' ? '&#10003;' : '?'} ${esc(id)}</span>`;
+}
+function scenario() { return (SC.scenarios || []).find(s => s.id === S.sc); }
+function fresh(scId) {
+  const s = Object.assign({}, SC.fresh ? SC.fresh(scId) : {});
+  s.sc = scId || null; s.hist = [];
+  s.role = s.role || (SC.roles && SC.roles[0] && SC.roles[0].id) || null;
+  s.ui = Object.assign({ modal: null, side: null, qsel: null, hintHidden: false }, s.ui);
+  return s;
+}
+function pick(id) { S = fresh(id); const sc = scenario(); if (sc && sc.start) sc.start(S); log(L.scenario + ': ' + sc.title); }
+
+/* ---------- rendering ---------- */
+function render() {
+  const chooser = !S.sc;
+  document.body.classList.toggle('chooser', chooser);
+  if (chooser) { $('chooser').innerHTML = renderChooser(); hideTip(); renderSide(); renderModal(); return; }
+  $('app').innerHTML = SC.view(S);
+  renderPanel(); renderSide(); renderModal(); refreshReq();
+  if (SC.after) SC.after(S);
+  schedHint();
+}
+function renderChooser() {
+  const qs = SC.questions || [];
+  return `<h1>${esc(SC.title || 'Clickable prototype')}</h1><p class="lead">${SC.lead || esc(L.chooserLead)}</p>` +
+    SC.scenarios.map(s => `<div class="sc"><b>${esc(s.title)}</b><p>${s.desc || ''}</p><button data-act="_pick" data-v="${esc(s.id)}">${esc(L.start)}</button></div>`).join('') +
+    (qs.length ? `<div class="qlist"><h3>${esc(L.questions)} (${qs.length})</h3>${qs.map(q => `<div><b>${esc(q.id)}</b> <i>${esc(L.qStatus[q.status || 'open'])}</i>: ${esc(q.text)}</div>`).join('')}</div>` : '') +
+    (PROTO.lastTest ? `<pre class="selftest">${esc(PROTO.lastTest)}</pre>` : '');
+}
+function renderPanel() {
+  const nx = SC.next(S) || {}, sc = scenario(), qs = SC.questions || [];
+  const needRole = nx.role && nx.role !== S.role ? (SC.roles || []).find(r => r.id === nx.role) : null;
+  const roles = SC.roles ? `<span class="lbl">${esc(L.viewAs)}</span>` + SC.roles.map(r => `<span class="rchip ${r.id === S.role ? 'sel' : ''} ${needRole && r.id === needRole.id ? 'want' : ''}" data-act="_role" data-v="${esc(r.id)}" title="${esc(r.person || '')}">${esc(r.name)}</span>`).join('') : '';
+  const pill = nx.done ? `<span class="stp ok">${esc(L.done)}</span>` : nx.step ? `<span class="stp">${esc(L.step(nx.step, nx.of || sc.steps || '?'))}</span>` : '';
+  const todo = nx.done ? (nx.todo || '') : needRole ? esc(L.todo) + esc(L.switchTo) + ' <b>' + esc(needRole.name) + '</b>' : nx.todo ? esc(L.todo) + nx.todo : '';
+  $('panel').innerHTML = `<div class="grow"><span class="scn">${esc(L.scenario)}: <b>${esc(sc.title)}</b></span><button class="gb" data-act="_choose">${esc(L.change)}</button>${roles}<span class="sp"></span>` +
+    `<span class="x" data-act="_hint">${esc(S.ui.hintHidden ? L.show : L.hide)}</span>` +
+    `<button class="gb" data-act="_play">${esc(PROTO.playing ? L.pause : L.play)}</button>` +
+    (qs.length ? `<button class="gb q" data-act="_qs">${esc(L.questions)} (${qs.length})</button>` : '') +
+    `<button class="gb" data-act="_hist">${esc(L.history)}</button><button class="gb red" data-act="_reset">${esc(L.reset)}</button></div>` +
+    (S.ui.hintHidden ? '' : `<div id="hint">${pill}<div><div class="story">${nx.story || ''}</div><div class="act">${todo}</div></div></div>`);
+  document.documentElement.style.setProperty('--ph', $('panel').offsetHeight + 'px');
+}
+function renderSide() {
+  const el = $('side'), sh = $('shade');
+  if (!S.ui.side) { el.classList.remove('open'); sh.classList.remove('on'); return; }
+  $('sideBody').innerHTML = S.ui.side === 'q'
+    ? `<h2>${esc(L.questions)}</h2>` + (SC.questions || []).map(q => `<div class="qrow ${q.status || 'open'} ${S.ui.qsel === q.id ? 'on' : ''}"><b>${esc(q.id)}</b> <i>${esc(L.qStatus[q.status || 'open'])}</i><div>${esc(q.text)}</div>${q.known ? `<div class="known">${esc(L.known)}${esc(q.known)}</div>` : ''}</div>`).join('')
+    : `<h2>${esc(L.history)}</h2>` + (S.hist.length ? S.hist.map(h => `<div class="hrow ${h.c}"><span class="t">${h.n}</span>${esc(h.text)}</div>`).join('') : `<div class="muted">${esc(L.empty)}</div>`);
+  sh.classList.add('on'); el.classList.add('open');
+}
+function renderModal() {
+  const m = S.ui.modal, el = $('modal');
+  if (!m) { el.classList.remove('on'); return; }
+  el.classList.add('on'); $('mbox').innerHTML = SC.modal(m, S);
+}
+/* Buttons with data-req="#a,#b" stay disabled until those fields are filled. */
+function refreshReq() {
+  document.querySelectorAll('[data-req]').forEach(b => { b.disabled = !b.dataset.req.split(',').every(s => { const e = document.querySelector(s); return e && String(e.value).trim() !== ''; }); });
+}
+function splash(text) { const e = $('splash'); e.textContent = text; e.classList.add('on'); clearTimeout(splash.h); splash.h = setTimeout(() => e.classList.remove('on'), 1300); }
+
+/* ---------- actions ---------- */
+const BASE = {
+  _pick(el) { pick(el.dataset.v); },
+  _choose() { stopPlay(); S = fresh(null); },
+  _hint() { S.ui.hintHidden = !S.ui.hintHidden; },
+  _reset() { stopPlay(); const id = S.sc; pick(id); toast(L.restarted); },
+  _hist() { S.ui.side = 'h'; }, _qs() { S.ui.side = 'q'; S.ui.qsel = null; },
+  _q(el) { S.ui.side = 'q'; S.ui.qsel = el.dataset.v; },
+  _close() { S.ui.side = null; }, _closeModal() { S.ui.modal = null; },
+  _role(el) { if (S.role === el.dataset.v) return; S.role = el.dataset.v; S.ui.modal = null; S.ui.side = null; const r = SC.roles.find(r => r.id === S.role); splash(L.nowIn + ' ' + r.name); if (SC.onRole) SC.onRole(S); },
+  _play() { PROTO.playing ? stopPlay() : startPlay(); },
+  na() { toast(L.notShown); }
+};
+const A = Object.assign({}, BASE, SC.actions || {});
+function isField(c) { return ['INPUT', 'TEXTAREA', 'SELECT'].includes(c.tagName) && c.type !== 'radio' && c.type !== 'checkbox'; }
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]'); if (!el || el.disabled) return;
+  if (isField(el)) return;
+  const f = A[el.dataset.act]; if (!f) { console.warn('No action', el.dataset.act); return; }
+  if (e.isTrusted && PROTO.playing && el.dataset.act !== '_play') stopPlay();
+  e.preventDefault(); f(el, S); render();
+});
+document.addEventListener('input', e => { if (!S.sc) return; const r = SC.onInput ? SC.onInput(e.target, S) : false; if (r === 'full') render(); else { renderPanel(); refreshReq(); schedHint(); } });
+document.addEventListener('change', e => { if (!S.sc || !SC.onChange) return; if (SC.onChange(e.target, S)) render(); });
+$('shade').addEventListener('click', () => { S.ui.side = null; render(); });
+
+/* ---------- hint: orange "Click here" on product UI only, blue dashed frame for reworked parts ---------- */
+function vis(e) { return e.offsetParent !== null && !e.disabled; }
+function filled(c) { return c.dataset.want != null ? c.value === c.dataset.want : String(c.value).trim() !== ''; }
+function findTarget() {
+  if (!S.sc) return null;
+  const nx = SC.next(S) || {};
+  if (nx.done) { const a = (nx.attention || []).map(s => [...document.querySelectorAll(s)].find(vis)).find(Boolean); return a ? { el: a, att: true, nx } : { nx }; }
+  if (nx.role && nx.role !== S.role) return { role: nx.role, nx };
+  for (const sel of nx.targets || []) {
+    const c = [...document.querySelectorAll(sel)].find(e => vis(e) && !e.closest('#panel') && !e.closest('#side') && !(S.ui.modal && !e.closest('#modal')));
+    if (!c) continue;
+    if (isField(c) && filled(c)) continue;
+    if ((c.type === 'checkbox' || c.type === 'radio') && c.checked) continue;
+    return { el: c, nx };
+  }
+  const a = (nx.attention || []).map(s => [...document.querySelectorAll(s)].find(vis)).find(Boolean);
+  return a ? { el: a, att: true, nx } : { nx, stuck: true };
+}
+function hideTip() { $('tip').style.display = 'none'; document.querySelectorAll('.nx,.att').forEach(e => e.classList.remove('nx', 'att')); }
+function placeHint() {
+  hideTip();
+  if (!S.sc || S.ui.hintHidden || S.ui.side) return;
+  const t = findTarget(); if (!t || !t.el) return;
+  const el = t.el, tip = $('tip');
+  el.classList.add(t.att ? 'att' : 'nx');
+  tip.classList.toggle('attn', !!t.att);
+  tip.textContent = t.att ? L.attention : el.tagName === 'SELECT' ? L.pickHere : isField(el) ? L.fillHere : (el.type === 'checkbox' || el.type === 'radio') ? L.tickHere : L.clickHere;
+  const key = (t.att ? 'a' : 'n') + '|' + (el.id || '') + '|' + (el.dataset.act || '') + '|' + (el.dataset.v || '') + '|' + el.textContent.slice(0, 30);
+  const r = el.getBoundingClientRect(), ph = $('panel').offsetHeight;
+  if (key !== placeHint.last && (r.top < 60 || r.bottom > innerHeight - ph - 16)) el.scrollIntoView({ block: 'center' });
+  placeHint.last = key;
+  const q = el.getBoundingClientRect(); tip.style.display = 'block';
+  const below = q.top < 48; tip.classList.toggle('below', below);
+  tip.style.left = Math.max(6, Math.min(innerWidth - tip.offsetWidth - 6, q.left)) + 'px';
+  tip.style.top = (below ? q.bottom + 10 : q.top - tip.offsetHeight - 10) + 'px';
+}
+let _ph; function schedHint() { clearTimeout(_ph); _ph = setTimeout(placeHint, 60); }
+addEventListener('resize', () => placeHint());
+document.addEventListener('scroll', () => { if (S && S.sc && !S.ui.hintHidden) schedHint(); }, true);
+
+/* ---------- one step of the scenario, done by the machine (autoplay and self-test use it) ---------- */
+function autoStep() {
+  const t = findTarget();
+  if (!t || t.nx.done || t.att && t.nx.done) return 'done';
+  if (t.role) { A._role({ dataset: { v: t.role } }, S); render(); return 'role'; }
+  if (!t.el || t.att) return 'stuck';
+  const el = t.el;
+  if (isField(el)) {
+    const v = el.dataset.want != null ? el.dataset.want : el.dataset.demo != null ? el.dataset.demo : el.tagName === 'SELECT' ? (el.options[1] || el.options[0]).value : 'Sample';
+    el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true }));
+    return 'fill';
+  }
+  el.click(); return 'click';
+}
+/* Autoplay: a fake cursor walks the scenario on its own. Good for a demo or a screen recording. */
+function startPlay() {
+  PROTO.playing = true; renderPanel();
+  const tick = () => {
+    if (!PROTO.playing) return;
+    const t = findTarget(), cur = $('cursor');
+    if (!t || t.nx.done || (!t.el && !t.role) || t.att) { stopPlay(); return; }
+    if (t.el) { const r = t.el.getBoundingClientRect(); cur.style.display = 'block'; cur.style.left = (r.left + Math.min(r.width / 2, 40)) + 'px'; cur.style.top = (r.top + r.height / 2) + 'px'; }
+    PROTO._t = setTimeout(() => { if (!PROTO.playing) return; cur.classList.add('down'); setTimeout(() => cur.classList.remove('down'), 180); autoStep(); PROTO._t = setTimeout(tick, SC.playDelay || 1500); }, 700);
+  };
+  PROTO._t = setTimeout(tick, 400);
+}
+function stopPlay() { PROTO.playing = false; clearTimeout(PROTO._t); $('cursor').style.display = 'none'; if (S && S.sc) renderPanel(); }
+
+/* Self-test: walks every scenario through its own hints and reports where it gets stuck.
+   At a branching step next() may return branches: {name: selector}; every branch is walked too.
+   Run from the console: PROTO.selftest()  or open the file with ?selftest in the URL. */
+function walk(id, force) {
+  pick(id); render();
+  const seen = {}, found = {};
+  for (let n = 0; n < 80; n++) {
+    placeHint(); const nx = SC.next(S) || {};
+    if (nx.done) return { res: 'OK', n, found };
+    const sig = (nx.step || '') + '|' + (nx.todo || '');
+    if ((seen[sig] = (seen[sig] || 0) + 1) > 6) return { res: 'FAIL: step repeats: ' + sig, n, found };
+    const br = nx.branches || {}; Object.keys(br).forEach(k => found[k] = 1);
+    const el = force && br[force] ? [...document.querySelectorAll(br[force])].find(vis) : null;
+    if (el) { el.click(); continue; }
+    if (autoStep() === 'stuck') return { res: 'FAIL: no target on screen at ' + sig, n, found };
+  }
+  return { res: 'FAIL: more than 80 actions', n: 80, found };
+}
+PROTO.selftest = function () {
+  const out = [];
+  for (const sc of SC.scenarios) {
+    const r = walk(sc.id); out.push(sc.id + '  ' + r.res + '  (' + r.n + ' actions)');
+    for (const b of Object.keys(r.found)) { const rb = walk(sc.id, b); out.push(sc.id + ' / ' + b + '  ' + rb.res + '  (' + rb.n + ' actions)'); }
+  }
+  S = fresh(null); PROTO.lastTest = L.selftest + ':\n' + out.join('\n'); render();
+  console.log(PROTO.lastTest); return out;
+};
+
+/* URL shortcuts: ?selftest runs the self-test; #sc=<id> opens a scenario; #sc=<id>&auto=<n> also
+   does the first n actions by itself (handy for screenshots and for checking one step). */
+S = fresh(null); render();
+if (/[?&]selftest\b/.test(location.search)) PROTO.selftest();
+else {
+  const h = new URLSearchParams(location.hash.slice(1));
+  if (h.get('sc') && SC.scenarios.some(s => s.id === h.get('sc'))) {
+    pick(h.get('sc')); render();
+    for (let i = 0; i < (+h.get('auto') || 0); i++) { if (['done', 'stuck'].includes(autoStep())) break; }
+    render();
+  }
+}
+
+</script></body></html>
